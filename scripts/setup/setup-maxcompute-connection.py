@@ -101,7 +101,7 @@ def enc(v):
 
 uri = (f"odps://{enc(AK_ID)}:{enc(AK_SECRET)}@{PROJECT}/"
        f"?endpoint={ENDPOINT}&interactive_mode=true&reuse_odps=true"
-       f"&cache_names=true&cache_seconds=1200")
+       f"&cache_names=true&cache_seconds=1200&project_as_schema=true")
 
 # 3) 复用或创建
 code, body = api(f"{BASE}/api/v1/database/")

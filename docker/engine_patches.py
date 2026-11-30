@@ -118,11 +118,17 @@ def apply(env: dict) -> None:
 
 
 def _patch_pyodps_fake_schema() -> None:
-    """pyodps 方言向 SQL Lab 上报假 schema 'default'，保存数据集时残留为
-    schema='default'，MaxCompute 生成 SQL 带前缀报 Table not found
-    （实测：'default'.ods_table cannot be resolved）。让 get_schema_names
-    返回空列表，SQL Lab schema 选择器为空，保存的数据集 schema=None，
-    生成无前缀 SQL——MaxCompute 默认 project 语义下正确可用。"""
+    """pyodps 方言在 get_schema_names 的 list_schemas() 失败时回退到假 schema
+    'default'，保存数据集时残留为 schema='default'，生成 SQL 带 'default'. 前缀
+    报 Table not found（实测）。
+
+    早期修法让 get_schema_names 返回空列表——消除了假前缀，但副作用是 SQL Lab
+    左侧 schema 下拉为空、tables API 报 404 Schema not found，无法枚举表（实测）。
+
+    现行修法：返回连接对应的**真实 project 名**（odps://...@<PROJECT>/）。
+    MaxCompute 的 project 等价于 schema，project.table 是合法的跨 project 引用
+    （实测 SELECT count(*) FROM ebike_pro.ods_... 成功）。既不再出现假 default，
+    又恢复 schema/表枚举，保存的数据集 schema=<真实 project> 生成的 SQL 可用。"""
     try:
         from odps.sqlalchemy_odps import ODPSDialect
     except ImportError:
@@ -130,7 +136,18 @@ def _patch_pyodps_fake_schema() -> None:
         return
 
     def get_schema_names(self, connection, **kw):
-        return []
+        # project 在 odps://AK:SECRET@<PROJECT>/ 的 host 位置；
+        # 优先用 DBAPI 连接上的 odps.project（方言原生实现同款取值）
+        try:
+            conn = self._get_dbapi_connection(connection)
+            project = getattr(getattr(conn, "odps", None), "project", None)
+            if project:
+                return [project]
+        except Exception:
+            pass
+        url = getattr(getattr(connection, "engine", None), "url", None)
+        project = getattr(url, "host", None) if url is not None else None
+        return [project] if project else []
 
     ODPSDialect.get_schema_names = get_schema_names
-    log.info("pyodps ODPSDialect.get_schema_names patched: suppress fake 'default' schema")
+    log.info("pyodps ODPSDialect.get_schema_names patched: report real project as schema")

@@ -2,7 +2,7 @@
 
 > 覆盖：连接方式、连接串参数、UI 步骤、AK 准备、查询坑与验证方法。
 > 结论：**现行唯一官方通道是 pyodps SQLAlchemy 方言（连接串 `odps://`）**，推荐参数
-> `interactive_mode=true&reuse_odps=true&cache_names=true`；推荐组合在本仓库镜像内已实测通过。
+> `interactive_mode=true&reuse_odps=true&cache_names=true&project_as_schema=true`；推荐组合在本仓库镜像内已实测通过。
 > 版本锚定：Superset 7.0 + pyodps 0.13.3 + SQLAlchemy 2.0.52，行为实测于 2026-11-19。
 
 ## 1. 连接方式
@@ -26,8 +26,10 @@ odps://<AK_ID>:<AK_SECRET>@<PROJECT>/?endpoint=<ENDPOINT>&interactive_mode=true&
 | `reuse_odps=true` | 强制复用连接 | 官方明确点名对 Superset 这类工具有性能收益 |
 | `fallback_policy=...` | 回退策略 | 可选；`unsupported,upgrading,noresource` / `timeout` / `all`，逗号分隔 |
 | `cache_names=true&cache_seconds=N` | 对象名缓存 | pyodps ≥ 0.12.0；Superset 频繁列举表对象，不开会有明显 UI 延迟 |
+| `project_as_schema=true` | 强制按 project 枚举对象 | pyodps DBAPI 参数（官方源码 `dbapi.py`），覆盖自动推断。启用多 schema 的项目（实测 `xiaoan_data_warehouse`）自动推断为 False，SQL Lab 按 `schema=<project>` 列举会报 422 `Schema not found` / `odps:List` 无权限；强制 True 后改按 `project=<project>` 列举，实测表列表恢复（2639 张）。传统项目（实测 `ebike_pro`）默认即为 True |
 
-参数依据：MaxCompute 官方文档「查询加速」章节方式五（官方文档核实 2026-11）。
+参数依据：MaxCompute 官方文档「查询加速」章节方式五（官方文档核实 2026-11）；
+`project_as_schema` 依据 pyodps 0.13.3 源码 `odps/dbapi.py` 与 `odps/sqlalchemy_odps.py`（实测定位 2026-11-30）。
 
 ## 3. UI 配置步骤
 

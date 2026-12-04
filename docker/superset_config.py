@@ -1,6 +1,18 @@
 # Superset 全局配置：默认简体中文 + 东八区
 # 官方约定：PYTHONPATH 里的 superset_config.py 会被 superset/config.py 自动导入，
 # compose 已把 ./docker 目录挂载到 /app/pythonpath
+#
+# 凭据来源（保守迁移）：compose secrets 把宿主机 secrets/ 挂到 /run/secrets/，
+# 值与原 .env/compose 默认值逐字相同——SECRET_KEY 不变是红线，换了会让
+# 元库里已加密的数据源连接密码（dbs 表）全部无法解密。
+import os as _os
+
+SECRET_KEY = open("/run/secrets/secret_key", encoding="utf-8").read().strip()
+_pg_password = open("/run/secrets/pg_password", encoding="utf-8").read().strip()
+SQLALCHEMY_DATABASE_URI = (
+    f"postgresql+psycopg2://superset:{_pg_password}@superset_db:5432/superset"
+)
+
 BABEL_DEFAULT_LOCALE = "zh"
 
 # Celery beat / Alerts & Reports 的 cron 调度时区（须与容器 TZ 一致）
@@ -28,8 +40,6 @@ LANGUAGES = {
 # 不开启时 Superset 行为与官方镜像完全一致（无任何闸门保护）。
 # 顺序与单向性见 docs/duckdb.md。
 # ------------------------------------------------------------
-import os as _os
-
 _env_local = {}
 for _p in ("/app/.env", _os.path.join(_os.getcwd(), ".env")):
     if _os.path.isfile(_p):

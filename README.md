@@ -31,6 +31,15 @@
 # 0) 克隆后进入仓库根目录
 cp .env.example .env        # 填入 MaxCompute AK 等数据源凭据（永不提交）
 
+# 0.5) 初始化服务凭据（secrets/ 被 gitignore；三文件分别生成，chmod 600）
+mkdir -p secrets && chmod 700 secrets
+openssl rand -base64 42 | tr -d '/+=' > secrets/secret_key
+openssl rand -base64 24 | tr -d '/+=' > secrets/pg_password
+openssl rand -base64 24 | tr -d '/+=' > secrets/admin_password
+chmod 600 secrets/*
+# ⚠️ 已有元库迁移时切勿重新生成 secret_key：换了会让已加密的数据源连接全部解不开，
+#    保守做法是照抄原值；全新部署才用上面的随机值。
+
 # 1) 拉取官方镜像（国内镜像源三级回退）
 ./scripts/pull-image.sh 7.0.0rc3
 
@@ -78,6 +87,7 @@ Dockerfile              派生镜像（ARG SUPERSET_TAG 版本可切换）
 docker/                 superset_config.py（中文/Jinja 开关）+ engine_patches.py（DuckDB 闸门 + odps 方言补丁）
 patch/enable_duckdb.py  duckdb 方言黑名单补丁（仅测试/内网环境）
 .env.example            数据源凭据模板（真实凭据放 .env，永不提交）
+secrets/                服务凭据（secret_key / pg_password / admin_password，git 排除）
 database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris/starrocks/trino）
 scripts/                pull-image.sh（拉镜像）；verify/（三数据源 + MCP 端到端验收）；setup/（连接创建与数据集固化）；demo/（DuckLake 演示数据、Quack 客户端、MCP 建图组盘闭环演示）
 docs/                   四数据源 + MCP + troubleshooting 详述（中文，内容自包含）

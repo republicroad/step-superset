@@ -21,10 +21,9 @@ x-superset-env: &superset-env
   TZ: Asia/Shanghai
   PYTHONUNBUFFERED: "1"
   # 元数据库 URI（坑 1）：变量名是 Flask 环境覆盖约定，不是 DATABASE_*
-  SUPERSET__SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:${POSTGRES_PASSWORD:-superset}@superset_db:5432/superset
+  # 密码不再写 env，改由 superset_config.py 从 /run/secrets/pg_password 读取拼接
   REDIS_HOST: superset_cache
   REDIS_PORT: "6379"
-  SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-please-change-this-demo-secret-key-32chars}
   SUPERSET_LOAD_EXAMPLES: "no"
   SUPERSET_PORT: "8088"
   SUPERSET_ENV: production
@@ -35,7 +34,7 @@ x-superset-env: &superset-env
   CYPRESS_CONFIG: "false"
   PYTHONPATH: /app/pythonpath
   ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin-demo-2026}
+  # ADMIN_PASSWORD 不再写 env，init 容器从 /run/secrets/admin_password 读取
 
 services:
   superset_cache:
@@ -51,16 +50,24 @@ services:
       TZ: Asia/Shanghai
       POSTGRES_DB: superset
       POSTGRES_USER: superset
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-superset}
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets: [pg_password]
     volumes:
       - db_data:/var/lib/postgresql/data
 
   superset_init:
     image: localhost/superset-mc:${SUPERSET_TAG:-7.0.0rc3}
     container_name: step-superset-init
-    command: ["/app/docker/docker-init.sh"]
     user: root
     environment: *superset-env
+    secrets: [secret_key, pg_password, admin_password]
+    # 从 secret 文件读 admin 密码注入官方 init 脚本（脚本本身幂等）
+    command:
+      - /bin/sh
+      - -c
+      - |
+        export ADMIN_PASSWORD="$$(cat /run/secrets/admin_password)"
+        exec /app/docker/docker-init.sh
     depends_on:
       superset_db:
         condition: service_started
@@ -76,6 +83,7 @@ services:
     command: ["/app/docker/docker-bootstrap.sh", "app-gunicorn"]
     user: root
     environment: *superset-env
+    secrets: [secret_key, pg_password]
     restart: unless-stopped
     ports:
       - "8088:8088"
@@ -101,6 +109,7 @@ services:
     command: ["superset", "mcp", "run", "--host", "0.0.0.0", "--port", "5008"]
     user: root
     environment: *superset-env
+    secrets: [secret_key, pg_password]
     restart: unless-stopped
     ports:
       # 仅限本机/内网。公网部署删除此映射：mcp 进程改为绑 127.0.0.1，
@@ -118,3 +127,12 @@ volumes:
   superset_home:
   db_data:
   redis_data:
+
+# 服务凭据：保守迁移自原 .env/compose 默认值，新机器按 README 生成
+secrets:
+  secret_key:
+    file: ./secrets/secret_key
+  pg_password:
+    file: ./secrets/pg_password
+  admin_password:
+    file: ./secrets/admin_password

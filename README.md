@@ -22,7 +22,7 @@
 | **DuckDB** | `duckdb://` + duckdb-engine | 本地湖文件直读，三层闸门安全（白名单 → 关总闸 → 上锁） |
 | **DuckLake** | parquet 视图 / quack 中转 | catalog 语义与轻量查询两条路径 |
 | **Quack** | DuckDB 2.0 官方远程协议 | `quack_query` 表函数直查远程 DuckDB，零初始化钩子依赖 |
-| **PostgreSQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入 |
+| **PostgreSQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入；内置 **Chinook 演示库**（11 张表，PG 数据源样板） |
 | **MySQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入 |
 
 ## 🚀 快速开始
@@ -48,6 +48,10 @@ podman build --http-proxy=false -t localhost/superset-mc:7.0.0rc3 .
 
 # 3) 启动全栈（init 自动跑迁移 + 建 admin 账号；.env 自动读取）
 podman compose up -d                    # 或 docker compose up -d
+
+# 3.5) 可选：重建 Chinook 演示库（PG 数据源样板，11 表 / 3503 tracks）
+bash scripts/setup/setup-chinook-demo.sh
+podman exec -i step-superset-app python - < scripts/setup/setup-chinook-connection.py
 
 # 4) 重建 DuckDB 演示数据（main.duckdb + parquet + DuckLake catalog）
 podman exec -i step-superset-app python - < scripts/demo/prepare-ducklake-demo.py
@@ -91,6 +95,7 @@ secrets/                服务凭据（secret_key / pg_password / admin_password
 database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris/starrocks/trino）
 scripts/                pull-image.sh（拉镜像）；verify/（三数据源 + MCP 端到端验收）；setup/（连接创建与数据集固化）；demo/（DuckLake 演示数据、Quack 客户端、MCP 建图组盘闭环演示）
 docs/                   四数据源 + MCP + troubleshooting 详述（中文，内容自包含）
+demo/chinook/           Chinook PostgreSQL 演示库建库脚本（上游 lerocha/chinook-database v1.4.5，MIT）
 ```
 
 ## 🔒 安全边界

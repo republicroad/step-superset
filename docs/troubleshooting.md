@@ -42,9 +42,9 @@ SUPERSET__SQLALCHEMY_DATABASE_URI: postgresql+psycopg2://superset:<密码>@super
 
 `scripts/verify/verify-maxcompute.py` / `verify-duckdb.py` 已按 7.0 口径实现，可直接抄。
 
-## 4. duckdb 方言黑名单补丁的边界
+## 4. duckdb 方言黑名单解除的边界
 
-- 补丁（`patch/enable_duckdb.py`）只在**镜像构建时**生效，改 patch 后需重建镜像
+- 解除动作在 `docker/engine_patches.py` 的 `_unblock_duckdb()` 中运行期执行（每次 Superset 进程启动），改 `docker/` 文件后 restart 即生效，不改写镜像源码；早期构建期改源码方案已弃用
 - 解除黑名单 = 接受「能访问 Superset 的用户可读容器内文件系统」的前提，
   必须配合 `docs/duckdb.md` 三层闸门把实际可读范围收敛到白名单
 - 生产/多租户环境不要解除；Superset 官方默认拦截是有意设计

@@ -1,7 +1,7 @@
 # Superset 连接 DuckDB
 
-> 覆盖：镜像集成、方言黑名单补丁、连接形态、三层闸门安全配置、S3/OSS 进阶。
-> 结论：官方镜像不带 duckdb 驱动，需派生镜像；7.0 默认拦截 duckdb 方言（本仓库镜像已打补丁解除，
+> 覆盖：镜像集成、方言黑名单的运行期解除、连接形态、三层闸门安全配置、S3/OSS 进阶。
+> 结论：官方镜像不带 duckdb 驱动，需派生镜像；7.0 默认拦截 duckdb 方言（本仓库以运行期补丁解除，
 > 生产环境不要解除）；本地目录安全用 `allowed_directories` + 总闸 + 上锁三层闸门收敛。
 > 版本锚定：Superset 7.0.0rc2 + duckdb 2.0.0 + duckdb-engine 0.17.0，行为实测于 2026-11-19/20。
 
@@ -22,7 +22,7 @@
 
 Superset 的 `analytics_db_safety` 模块默认拦截 duckdb / sqlite / shillelagh 三类方言，
 理由：duckdb 的文件读取函数（`read_parquet` 等）等价于放开本地文件系统访问。
-本仓库镜像已打补丁（`patch/enable_duckdb.py` 注释掉黑名单条目）——**仅限测试/内网环境**；
+本仓库在 `docker/engine_patches.py` 的 `_unblock_duckdb()` 中以运行期 monkeypatch 解除（`superset_config.py` 启动时调用，restart 即生效，不改写镜像源码）——**仅限测试/内网环境**；
 生产/多租户不要解除，主 BI 数据源改用服务型数据库，或走专用隔离架构。
 
 ## 3. 连接形态

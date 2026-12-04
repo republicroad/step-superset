@@ -122,7 +122,7 @@ def _unblock_duckdb() -> None:
     """运行期从 Superset 方言黑名单移除 duckdb——替代构建期改源码。
 
     官方把 duckdb 硬编码在 analytics_db_safety.BLOCKLIST（无配置开关），
-    早期做法是构建期 patch/enable_duckdb.py 注释掉那行；现在改为进程启动时
+    早期做法是构建期改源码（已弃用并从仓库移除）；现在改为进程启动时
     运行期移除，改 docker/ 文件 + restart 即生效，无需重建镜像。
 
     按正则 pattern 前缀匹配（而非整行字面量），官方扩展驱动变体

@@ -89,8 +89,7 @@ podman exec -i step-superset-app python - < scripts/verify/verify-maxcompute.py
 ```text
 docker-compose.yml      全栈编排（坑注释内建）
 Dockerfile              派生镜像（ARG SUPERSET_TAG 版本可切换）
-docker/                 superset_config.py（中文/Jinja 开关）+ engine_patches.py（DuckDB 闸门 + odps 方言补丁）
-patch/enable_duckdb.py  duckdb 方言黑名单补丁（仅测试/内网环境）
+docker/                 superset_config.py（中文/Jinja 开关）+ engine_patches.py（DuckDB 闸门 / 黑名单解除 / odps 方言补丁，运行期生效）
 .env.example            数据源凭据模板（真实凭据放 .env，永不提交）
 secrets/                服务凭据（secret_key / pg_password / admin_password / chinook_password，git 排除）
 database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris/starrocks/trino）
@@ -106,7 +105,7 @@ scripts/setup/chinook-db-init.sh  compose profile 调用的幂等建库脚本（
   （已被 .gitignore 排除），模板与示例仅含占位符
 - compose 内 Superset 自身密码为 `change-me` 风格示例值，生产部署必须覆盖
   （`.env` 设同名变量即可，compose 自动读取）
-- duckdb 方言黑名单补丁仅限**测试/内网环境**；生产环境不要解除，
+- duckdb 方言默认被 Superset 拦截；本仓库在 `docker/engine_patches.py` 以运行期补丁解除，仅限**测试/内网环境**；生产环境不要解除，
   并按 [docs/duckdb.md](docs/duckdb.md) 三层闸门收敛实际可读范围
 
 ## 📖 数据源文档

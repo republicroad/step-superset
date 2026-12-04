@@ -12,7 +12,7 @@
 #   2. 官方镜像不带 pyodps / duckdb-engine，由 Dockerfile 派生镜像安装
 #      （venv 无 pip，必须用系统 pip 的 --python 参数）
 #   3. Superset 7.0 默认把 duckdb 方言列入安全黑名单，
-#      派生镜像内已打补丁解除（patch/enable_duckdb.py，仅限测试/内网环境）
+#      由 docker/engine_patches.py 运行期解除（仅限测试/内网环境）
 # ============================================================
 
 name: step-superset

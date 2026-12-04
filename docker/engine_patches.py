@@ -114,7 +114,29 @@ def apply(env: dict) -> None:
     duckdb_engine.Dialect.connect = secure_connect
     log.info("duckdb_engine Dialect.connect patched (security hook active)")
 
+    _unblock_duckdb()
     _patch_pyodps_fake_schema()
+
+
+def _unblock_duckdb() -> None:
+    """运行期从 Superset 方言黑名单移除 duckdb——替代构建期改源码。
+
+    官方把 duckdb 硬编码在 analytics_db_safety.BLOCKLIST（无配置开关），
+    早期做法是构建期 patch/enable_duckdb.py 注释掉那行；现在改为进程启动时
+    运行期移除，改 docker/ 文件 + restart 即生效，无需重建镜像。
+
+    按正则 pattern 前缀匹配（而非整行字面量），官方扩展驱动变体
+    （duckdb+xxx / motherduck）时仍能命中。前提：本栈为可信内网环境，
+    且三层闸门（白名单 → 关总闸 → 上锁）由本模块的 connect 钩子施加。"""
+    try:
+        from superset.security.analytics_db_safety import BLOCKLIST
+    except ImportError:
+        log.info("analytics_db_safety not available; duckdb unblock skipped")
+        return
+    for pattern in list(BLOCKLIST):
+        if pattern.pattern.startswith("duckdb"):
+            BLOCKLIST.discard(pattern)
+            log.info("duckdb removed from Superset dialect BLOCKLIST (runtime)")
 
 
 def _patch_pyodps_fake_schema() -> None:

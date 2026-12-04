@@ -29,11 +29,5 @@ RUN python -c "import duckdb, os; os.makedirs('/opt/duckdb-extensions', exist_ok
 # RUN /usr/local/bin/pip --python /app/.venv/bin/python install \
 #     --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple pydoris starrocks trino
 
-# 本地测试/内网环境：解除 duckdb 方言黑名单
-# （Superset 安全模块 analytics_db_safety 默认拦截 duckdb 方言，
-#  理由是 duckdb 的文件读取函数等价于本地文件系统访问）
-COPY patch/enable_duckdb.py /tmp/enable_duckdb.py
-RUN python /tmp/enable_duckdb.py
-
 # 恢复镜像默认运行用户
 USER superset

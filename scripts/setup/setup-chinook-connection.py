@@ -78,3 +78,36 @@ else:
 if code not in (200, 201):
     print(str(body)[:300])
     sys.exit(1)
+
+db_id = existing["id"] if existing else body["id"]
+
+# 2) 自动把 chinook 的 11 张表注册为物理数据集（图表可选，幂等）
+import uuid
+code, body = req(f"{BASE}/api/v1/sqllab/execute/", headers=h, data={
+    "database_id": db_id,
+    "sql": "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
+    "client_id": uuid.uuid4().hex[:10],
+    "runAsync": False, "schema": "public", "catalog": None,
+}, method="POST")
+tables = [row["tablename"] for row in (body.get("data") or [])] if code == 200 else []
+if not tables:
+    print("警告：未能列举 chinook 表，跳过数据集注册", str(body)[:150])
+    sys.exit(0)
+
+code, body = req(f"{BASE}/api/v1/dataset/?q=(page_size:100)", headers=auth)
+existing_ds = {
+    (d.get("database", {}).get("id"), d.get("schema"), d.get("table_name"))
+    for d in body.get("result", [])
+}
+created = 0
+for table in tables:
+    if (db_id, "public", table) in existing_ds:
+        continue
+    code, body = req(f"{BASE}/api/v1/dataset/", headers=h, data={
+        "database": db_id, "table_name": table, "schema": "public",
+    }, method="POST")
+    if code == 201:
+        created += 1
+    else:
+        print(f"  数据集创建失败 {table}: {code} {str(body)[:100]}")
+print(f"数据集：新建 {created} 张，已存在 {len(tables) - created} 张（共 {len(tables)} 张表）")

@@ -54,6 +54,11 @@ services:
     secrets: [pg_password]
     volumes:
       - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superset -d superset"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   superset_init:
     image: localhost/superset-mc:${SUPERSET_TAG:-7.0.0rc3}
@@ -123,6 +128,44 @@ services:
       - ./docker:/app/pythonpath
       - ./.env:/app/.env:ro
 
+  # Chinook 自动配置（按需启用：podman compose --profile chinook up -d）
+  # 两个 one-shot 服务：先建库/角色/数据，再幂等创建 Superset 连接。
+  # 默认 up -d 不启用，不干扰普通部署。
+  chinook-db-init:
+    image: docker.io/library/postgres:16
+    profiles: [chinook]
+    container_name: step-superset-chinook-db-init
+    secrets: [pg_password, chinook_password]
+    environment: { TZ: Asia/Shanghai }
+    volumes:
+      - ./demo/chinook:/demo:ro
+      - ./scripts/setup/chinook-db-init.sh:/chinook-db-init.sh:ro
+    entrypoint: ["sh", "/chinook-db-init.sh"]
+    depends_on:
+      superset_db:
+        condition: service_healthy
+    restart: "no"
+
+  chinook-conn-init:
+    image: localhost/superset-mc:${SUPERSET_TAG:-7.0.0rc3}
+    profiles: [chinook]
+    container_name: step-superset-chinook-conn-init
+    secrets: [secret_key, pg_password, chinook_password, admin_password]
+    environment:
+      TZ: Asia/Shanghai
+      SUPERSET_BASE_URL: http://superset_app:8088
+    volumes:
+      - ./docker:/app/pythonpath
+      - ./scripts:/app/scripts:ro
+      - ./.env:/app/.env:ro
+    command: ["/app/.venv/bin/python", "/app/scripts/setup/setup-chinook-connection.py"]
+    depends_on:
+      superset_init:
+        condition: service_completed_successfully
+      chinook-db-init:
+        condition: service_completed_successfully
+    restart: "no"
+
 volumes:
   superset_home:
   db_data:
@@ -138,3 +181,7 @@ secrets:
     file: ./secrets/admin_password
   chinook_password:
     file: ./secrets/chinook_password
+
+networks:
+  superset-net:
+    driver: bridge

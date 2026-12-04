@@ -49,9 +49,10 @@ podman build --http-proxy=false -t localhost/superset-mc:7.0.0rc3 .
 # 3) 启动全栈（init 自动跑迁移 + 建 admin 账号；.env 自动读取）
 podman compose up -d                    # 或 docker compose up -d
 
-# 3.5) 可选：重建 Chinook 演示库（PG 数据源样板，11 表 / 3503 tracks）
-bash scripts/setup/setup-chinook-demo.sh
-podman exec -i step-superset-app python - < scripts/setup/setup-chinook-connection.py
+# 3.5) 可选：自动配置 Chinook 演示库 + Superset 连接（一条命令，幂等）
+podman compose --profile chinook up -d
+# profile 含两个 one-shot 服务：chinook-db-init（建库/角色/11 表数据）、
+# chinook-conn-init（幂等创建 Superset 连接）。默认 up -d 不启用，不干扰普通部署。
 
 # 4) 重建 DuckDB 演示数据（main.duckdb + parquet + DuckLake catalog）
 podman exec -i step-superset-app python - < scripts/demo/prepare-ducklake-demo.py
@@ -96,6 +97,7 @@ database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris
 scripts/                pull-image.sh（拉镜像）；verify/（三数据源 + MCP 端到端验收）；setup/（连接创建与数据集固化）；demo/（DuckLake 演示数据、Quack 客户端、MCP 建图组盘闭环演示）
 docs/                   四数据源 + MCP + troubleshooting 详述（中文，内容自包含）
 demo/chinook/           Chinook PostgreSQL 演示库建库脚本（上游 https://github.com/lerocha/chinook-database v1.4.5，MIT）
+scripts/setup/chinook-db-init.sh  compose profile 调用的幂等建库脚本（专用 chinook 角色，密码走 secrets）
 ```
 
 ## 🔒 安全边界

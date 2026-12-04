@@ -95,7 +95,7 @@ secrets/                服务凭据（secret_key / pg_password / admin_password
 database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris/starrocks/trino）
 scripts/                pull-image.sh（拉镜像）；verify/（三数据源 + MCP 端到端验收）；setup/（连接创建与数据集固化）；demo/（DuckLake 演示数据、Quack 客户端、MCP 建图组盘闭环演示）
 docs/                   四数据源 + MCP + troubleshooting 详述（中文，内容自包含）
-demo/chinook/           Chinook PostgreSQL 演示库建库脚本（上游 lerocha/chinook-database v1.4.5，MIT）
+demo/chinook/           Chinook PostgreSQL 演示库建库脚本（上游 https://github.com/lerocha/chinook-database v1.4.5，MIT）
 ```
 
 ## 🔒 安全边界

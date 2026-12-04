@@ -83,7 +83,7 @@ services:
     command: ["/app/docker/docker-bootstrap.sh", "app-gunicorn"]
     user: root
     environment: *superset-env
-    secrets: [secret_key, pg_password]
+    secrets: [secret_key, pg_password, chinook_password]
     restart: unless-stopped
     ports:
       - "8088:8088"
@@ -109,7 +109,7 @@ services:
     command: ["superset", "mcp", "run", "--host", "0.0.0.0", "--port", "5008"]
     user: root
     environment: *superset-env
-    secrets: [secret_key, pg_password]
+    secrets: [secret_key, pg_password, chinook_password]
     restart: unless-stopped
     ports:
       # 仅限本机/内网。公网部署删除此映射：mcp 进程改为绑 127.0.0.1，
@@ -136,3 +136,5 @@ secrets:
     file: ./secrets/pg_password
   admin_password:
     file: ./secrets/admin_password
+  chinook_password:
+    file: ./secrets/chinook_password

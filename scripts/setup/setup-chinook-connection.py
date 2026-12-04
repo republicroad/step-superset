@@ -35,8 +35,8 @@ pw = env.get("ADMIN_PASSWORD", "")
 if not pw:
     print("缺少 ADMIN_PASSWORD")
     sys.exit(1)
-pg_pw = open("/run/secrets/pg_password", encoding="utf-8").read().strip()
-uri = f"postgresql+psycopg2://superset:{pg_pw}@superset_db:5432/chinook"
+pg_pw = open("/run/secrets/chinook_password", encoding="utf-8").read().strip()
+uri = f"postgresql+psycopg2://chinook:{pg_pw}@superset_db:5432/chinook"
 
 import http.cookiejar as cj
 

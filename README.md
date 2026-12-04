@@ -22,7 +22,7 @@
 | **DuckDB** | `duckdb://` + duckdb-engine | 本地湖文件直读，三层闸门安全（白名单 → 关总闸 → 上锁） |
 | **DuckLake** | parquet 视图 / quack 中转 | catalog 语义与轻量查询两条路径 |
 | **Quack** | DuckDB 2.0 官方远程协议 | `quack_query` 表函数直查远程 DuckDB，零初始化钩子依赖 |
-| **PostgreSQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入；内置 **Chinook 演示库**（11 张表，PG 数据源样板） |
+| **PostgreSQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入；内置 **Chinook 演示库**（11 张表，专用 `chinook` 只读账号，PG 数据源样板） |
 | **MySQL** | 标准 URI（`database_conn` 模板） | 模板 + 通用创建脚本一键接入 |
 
 ## 🚀 快速开始
@@ -91,7 +91,7 @@ Dockerfile              派生镜像（ARG SUPERSET_TAG 版本可切换）
 docker/                 superset_config.py（中文/Jinja 开关）+ engine_patches.py（DuckDB 闸门 + odps 方言补丁）
 patch/enable_duckdb.py  duckdb 方言黑名单补丁（仅测试/内网环境）
 .env.example            数据源凭据模板（真实凭据放 .env，永不提交）
-secrets/                服务凭据（secret_key / pg_password / admin_password，git 排除）
+secrets/                服务凭据（secret_key / pg_password / admin_password / chinook_password，git 排除）
 database_conn/          数据源连接模板（pg/mysql/duckdb/maxcompute/doris/starrocks/trino）
 scripts/                pull-image.sh（拉镜像）；verify/（三数据源 + MCP 端到端验收）；setup/（连接创建与数据集固化）；demo/（DuckLake 演示数据、Quack 客户端、MCP 建图组盘闭环演示）
 docs/                   四数据源 + MCP + troubleshooting 详述（中文，内容自包含）
